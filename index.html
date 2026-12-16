@@ -953,5 +953,12 @@ if('serviceWorker' in navigator){
   window.addEventListener('load', () => { navigator.serviceWorker.register('sw.js').catch(() => {}); });
 }
 </script>
+
+  <style>
+.dev-tag{position:fixed;left:0;right:0;bottom:4px;text-align:center;font-size:11px;opacity:.6;color:#555;pointer-events:none;z-index:5}
+.dev-tag b{font-weight:700}
+</style>
+<div class="dev-tag">Developed by <b>Hamzah Fansuri</b></div>
+  
 </body>
 </html>
