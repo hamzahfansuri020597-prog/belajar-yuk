@@ -1,5 +1,5 @@
 // Service worker Belajar Yuk! (mode offline). Ubah VERSI setiap kali file game diperbarui.
-const VERSI = 'belajar-yuk-v1';
+const VERSI = 'belajar-yuk-v2';
 const HEWAN = ['anjing','kucing','sapi','ayam','bebek','kambing','domba','kuda','babi','singa','harimau','gajah','monyet','burung','katak','ular','lebah','ikan'];
 const ASET = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png']
   .concat(HEWAN.map(h => './' + h + '.mp3'))
@@ -43,19 +43,33 @@ async function potong(req, res){
 self.addEventListener('fetch', e => {
   const req = e.request;
   if(req.method !== 'GET' || new URL(req.url).origin !== location.origin) return;
+
+  const halaman = req.mode === 'navigate' || /(\.html|\.json|\/)$/.test(new URL(req.url).pathname);
+
   e.respondWith((async () => {
+    // halaman: ambil yang terbaru dari internet, pakai salinan hanya kalau offline
+    if(halaman){
+      try{
+        const r = await fetch(req.url, {cache:'no-cache'});
+        if(r.ok){
+          const c = await caches.open(VERSI);
+          await c.put(req.url, r.clone());
+          return r;
+        }
+      }catch(err){}
+      return (await caches.match(req.url, {ignoreSearch:true}))
+          || (await caches.match('./index.html'))
+          || fetch(req);
+    }
+
+    // suara dan ikon: tetap dari salinan supaya cepat dan bisa offline
     const hit = await caches.match(req, {ignoreSearch:true});
     if(hit) return req.headers.has('range') ? potong(req, hit) : hit;
-    try{
-      const r = await fetch(req);
-      if(r.status === 200 && !req.headers.has('range')){
-        const c = await caches.open(VERSI);
-        c.put(req, r.clone());
-      }
-      return r;
-    }catch(err){
-      if(req.mode === 'navigate'){ const h = await caches.match('./index.html'); if(h) return h; }
-      throw err;
+    const r = await fetch(req);
+    if(r.status === 200 && !req.headers.has('range')){
+      const c = await caches.open(VERSI);
+      c.put(req, r.clone());
     }
+    return r;
   })());
 });
