@@ -959,6 +959,139 @@ if('serviceWorker' in navigator){
 .dev-tag b{font-weight:700}
 </style>
 <div class="dev-tag">Developed by <b>Hamzah Fansuri</b></div>
+
+<style>
+#sama{max-width:420px;margin:auto;padding-bottom:30px}
+#smArea{position:relative;display:grid;grid-template-columns:1fr 1fr;column-gap:30%;row-gap:18px;margin:10px 16px;padding:18px;background:#fff;border-radius:20px;border:10px solid #fb8c00}
+#smArea button{aspect-ratio:1;font-size:3.6rem;border:4px solid transparent;border-radius:22px;background:#fff;box-shadow:0 4px 0 rgba(0,0,0,.15);padding:0;position:relative;z-index:1}
+#smArea button.pilih{border-color:#1e88e5;background:#e3f2fd}
+#smArea button.jadi{border-color:#43a047;background:#e8f5e9}
+#smGaris{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none}
+</style>
+
+<div id="sama" class="hidden">
+  <div class="top">
+    <button onclick="home()">🏠</button>
+    <div id="smStars" style="font-size:1.6rem"></div>
+    <button onclick="smSuara()">🔊</button>
+  </div>
+  <div style="font-size:1.6rem;font-weight:bold;color:#5d4037">Benda yang Sama</div>
+  <div id="smArea"></div>
+</div>
+
+<script>
+const SM_BENDA = [
+  ['📻','radio'],['🤖','robot'],['🚀','roket'],['🦖','dinosaurus'],
+  ['⚽','bola kaki'],['🏀','bola basket'],['🔴','bola merah'],['🧴','sampo'],
+  ['🧥','jaket'],['🏸','raket bulu tangkis'],['✏️','pensil'],['🖊️','pulpen'],
+  ['🥄','sendok'],['🔑','kunci'],['🧸','boneka'],['🚗','mobil']
+];
+let smPilih = null, smCocok = 0, smAktif = false, smRonde = 0;
+
+// tombol di menu
+const smTombol = document.createElement('button');
+smTombol.style.cssText = 'background:#f4511e;grid-column:span 2';
+smTombol.innerHTML = '<span>🔗</span>Benda yang Sama';
+smTombol.onclick = smMulai;
+document.querySelector('#menu .menu').appendChild(smTombol);
+
+// tombol rumah juga menutup game ini
+const smHomeLama = home;
+home = function(){
+  smAktif = false;
+  smRonde++;
+  $('sama').classList.add('hidden');
+  smHomeLama();
+};
+
+function smMulai(){
+  try{ getAC(); }catch(e){}
+  try{ speechSynthesis.speak(new SpeechSynthesisUtterance('')); }catch(e){}
+  mode = 'sama'; score = 0; smAktif = true;
+  $('smStars').textContent = '';
+  $('menu').classList.add('hidden');
+  $('sama').classList.remove('hidden');
+  smBaru();
+}
+
+function smSuara(){
+  speak(`${NAMA}, pasangkan benda yang sama`);
+}
+
+function smBaru(){
+  smRonde++;
+  smPilih = null; smCocok = 0;
+  const area = $('smArea');
+  area.style.borderColor = acak(['#fb8c00','#43a047','#1e88e5','#fdd835','#00acc1']);
+  area.innerHTML = '<svg id="smGaris"></svg>';
+  const tiga = shuffle(SM_BENDA).slice(0, 3);
+  const kiri = shuffle(tiga), kanan = shuffle(tiga);
+  for(let i = 0; i < 3; i++){
+    [[kiri[i], 0], [kanan[i], 1]].forEach(([benda, kolom]) => {
+      const b = document.createElement('button');
+      b.textContent = benda[0];
+      b.onclick = () => smTap(b, benda, kolom);
+      area.appendChild(b);
+    });
+  }
+  setTimeout(() => { if(smAktif) smSuara(); }, 400);
+}
+
+function smTap(b, benda, kolom){
+  if(b.classList.contains('jadi')) return;
+  tingKlik();
+  // pilihan pertama, atau ganti pilihan di kolom yang sama
+  if(!smPilih || smPilih.kolom === kolom){
+    if(smPilih) smPilih.b.classList.remove('pilih');
+    smPilih = {b, benda, kolom};
+    b.classList.add('pilih');
+    speak(benda[1]);
+    return;
+  }
+  const a = smPilih;
+  smPilih = null;
+  a.b.classList.remove('pilih');
+
+  if(a.benda[0] !== benda[0]){
+    tingSalah();
+    speak(`Belum sama. Coba lagi ya ${NAMA}`);
+    return;
+  }
+  a.b.classList.add('jadi');
+  b.classList.add('jadi');
+  smGambarGaris(a.b, b);
+  tingBenar();
+  smCocok++;
+
+  if(smCocok < 3){
+    speak(`Betul, ${benda[1]} sama`);
+    return;
+  }
+  score++;
+  $('smStars').textContent = '⭐'.repeat(Math.min(score, 10));
+  confetti();
+  speak(`Alhamdulillah, ${NAMA} betul!`);
+  const ronde = smRonde;
+  setTimeout(() => { if(smAktif && ronde === smRonde) smBaru(); }, 3500);
+}
+
+function smGambarGaris(a, b){
+  const area = $('smArea').getBoundingClientRect();
+  const svg = $('smGaris').getBoundingClientRect();
+  const titik = el => {
+    const r = el.getBoundingClientRect();
+    return [r.left + r.width / 2 - svg.left, r.top + r.height / 2 - svg.top];
+  };
+  const [x1, y1] = titik(a), [x2, y2] = titik(b);
+  const g = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+  g.setAttribute('x1', x1); g.setAttribute('y1', y1);
+  g.setAttribute('x2', x2); g.setAttribute('y2', y2);
+  g.setAttribute('stroke', '#43a047');
+  g.setAttribute('stroke-width', '8');
+  g.setAttribute('stroke-linecap', 'round');
+  $('smGaris').appendChild(g);
+}
+</script>
   
 </body>
 </html>
