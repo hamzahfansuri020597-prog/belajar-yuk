@@ -259,7 +259,7 @@ const DATA = {
     {name:'gigi',    view:'🦷'}, {name:'lidah',  view:'👅'},
     {name:'otak',    view:'🧠'}
   ],
-  angka: [1,2,3,4,5].map(n => ({name:String(n), view:String(n)})),
+    angka: [1,2,3,4,5,6,7,8,9,10].map(n => ({name:String(n), view:String(n)})),
   // setiap huruf diberi nama file rekaman: huruf1 (alif) sampai huruf28 (ya)
   hijaiyah: HIJAIYAH.slice(0, JUMLAH_HURUF).map((h,i) => ({name:h.name, view:h.view, file:'huruf'+(i+1)}))
 };
@@ -546,8 +546,9 @@ function next(){
   }
   target = acak(opts);
   tanyaSuara = (mode==='hewan' && Math.random() < .5);
-  $('stage').innerHTML = mode==='angka' ? '🍎'.repeat(+target.name)
-                       : (tanyaSuara ? '🔊' : '');
+    $('stage').innerHTML = mode==='angka'
+    ? '🍎'.repeat(Math.min(5, +target.name)) + '<br>' + '🍎'.repeat(Math.max(0, +target.name - 5))
+    : (tanyaSuara ? '🔊' : '');
   $('q').textContent = questionText();
   $('choices').innerHTML = '';
   opts.forEach(o => {
